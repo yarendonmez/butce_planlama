@@ -1,0 +1,54 @@
+version: '3.8'
+
+# Production Ortamı
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    container_name: butce_planlama_backend_prod
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data
+      - db_data:/app/data
+    env_file:
+      - .env.production
+    environment:
+      - PYTHONUNBUFFERED=1
+    networks:
+      - butce_planlama_network_prod
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        - VITE_API_URL=${API_URL}
+    container_name: butce_planlama_frontend_prod
+    ports:
+      - "${FRONTEND_PORT:-80}:80"
+    env_file:
+      - .env.production
+    networks:
+      - butce_planlama_network_prod
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  butce_planlama_network_prod:
+    driver: bridge
+
+volumes:
+  db_data:
+    driver: local
+
